@@ -1,5 +1,6 @@
 package lexwomy.calcitevariants;
 
+import java.util.List;
 import java.util.function.Function;
 import lexwomy.calcitevariants.references.CalciteVariantsBlockItemIds;
 import lexwomy.verticalslabs.VerticalSlabs;
@@ -10,8 +11,10 @@ import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.references.BlockItemId;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockItemTagId;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -43,6 +46,18 @@ public class CalciteVariants implements ModInitializer {
           WallBlock::new,
           BlockBehaviour.Properties.ofFullCopy(Blocks.CALCITE),
           true);
+  public static final List<ResourceKey<?>> VERTICAL_CALCITE_SLAB_RESOURCE_KEYS =
+      List.of(
+          ResourceKey.create(Registries.RECIPE, identifier("vertical_calcite_slab")),
+          ResourceKey.create(
+              Registries.RECIPE, identifier("vertical_calcite_slab_from_calcite_stonecutting")),
+          ResourceKey.create(Registries.LOOT_TABLE, identifier("blocks/vertical_calcite_slab")),
+          ResourceKey.create(
+              Registries.ADVANCEMENT, identifier("recipes/building_blocks/vertical_calcite_slab")),
+          ResourceKey.create(
+              Registries.ADVANCEMENT,
+              identifier(
+                  "recipes/building_blocks/vertical_calcite_slab_from_calcite_stonecutting")));
   public static boolean hasVerticalSlabDependency;
   @Nullable public static Block VERTICAL_CALCITE_SLAB = null;
 
@@ -50,29 +65,12 @@ public class CalciteVariants implements ModInitializer {
     return BlockItemTagId.create(identifier(path), identifier(path));
   }
 
-  public static BlockItemId createBlockItemId(final String name) {
-    return BlockItemId.create(identifier(name), identifier(name));
-  }
-
   public static Identifier identifier(String path) {
     return Identifier.fromNamespaceAndPath(MOD_ID, path);
   }
 
-  private static Block register(
-      BlockItemId name,
-      Function<BlockBehaviour.Properties, Block> blockFactory,
-      BlockBehaviour.Properties properties,
-      boolean shouldRegisterItem) {
-    Block block = blockFactory.apply(properties.setId(name.block()));
-
-    if (shouldRegisterItem) {
-      BlockItem blockItem =
-          new BlockItem(
-              block, new Item.Properties().setId(name.item()).useBlockDescriptionPrefix());
-      Registry.register(BuiltInRegistries.ITEM, name.item(), blockItem);
-    }
-
-    return Registry.register(BuiltInRegistries.BLOCK, name.block(), block);
+  public static BlockItemId createBlockItemId(final String name) {
+    return BlockItemId.create(identifier(name), identifier(name));
   }
 
   @Override
@@ -112,5 +110,22 @@ public class CalciteVariants implements ModInitializer {
                 itemGroup.accept(VERTICAL_CALCITE_SLAB);
               });
     }
+  }
+
+  private static Block register(
+      BlockItemId name,
+      Function<BlockBehaviour.Properties, Block> blockFactory,
+      BlockBehaviour.Properties properties,
+      boolean shouldRegisterItem) {
+    Block block = blockFactory.apply(properties.setId(name.block()));
+
+    if (shouldRegisterItem) {
+      BlockItem blockItem =
+          new BlockItem(
+              block, new Item.Properties().setId(name.item()).useBlockDescriptionPrefix());
+      Registry.register(BuiltInRegistries.ITEM, name.item(), blockItem);
+    }
+
+    return Registry.register(BuiltInRegistries.BLOCK, name.block(), block);
   }
 }
