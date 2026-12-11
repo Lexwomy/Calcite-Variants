@@ -1,7 +1,7 @@
 {
 	"schemaVersion": 1,
 	"id": "calcite_variants",
-	"version": "1.0.1+mc26.3",
+	"version": "1.0.2+mc26.4",
 	"name": "Calcite Variants",
 	"description": "Adds calcite slabs, stairs, walls, and optionally vertical slabs.",
 	"authors": [
@@ -22,12 +22,12 @@
 		]
 	},
 	"depends": {
-		"fabricloader": ">=0.19.5",
-		"minecraft": "~26.3",
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
 		"java": ">=25",
 		"fabric-api": "*"
 	},
 	"recommends": {
-		"vertical_slabs": "1.0.4+mc26.3"
+		"vertical_slabs": "1.0.5+mc26.4"
 	}
 }
