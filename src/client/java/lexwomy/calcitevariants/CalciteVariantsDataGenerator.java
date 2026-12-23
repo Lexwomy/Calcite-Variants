@@ -6,6 +6,7 @@ import com.mojang.datafixers.util.Pair;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import lexwomy.calcitevariants.references.CalciteVariantsBlockItemIds;
+import lexwomy.verticalslabs.VerticalSlabs;
 import lexwomy.verticalslabs.VerticalSlabsDataGenerator;
 import lexwomy.verticalslabs.data.BottomTopBasedBlockModelGenerator;
 import lexwomy.verticalslabs.data.VerticalSlabDetails;
@@ -18,6 +19,8 @@ import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
+import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
+import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
@@ -33,6 +36,7 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 public class CalciteVariantsDataGenerator implements DataGeneratorEntrypoint {
@@ -60,7 +64,8 @@ public class CalciteVariantsDataGenerator implements DataGeneratorEntrypoint {
             Blocks.CALCITE,
             BottomTopBasedBlockModelGenerator.simpleUVLockedBlockModel(),
             List.of(Blocks.CALCITE),
-            List.of(Blocks.CALCITE));
+            List.of(Blocks.CALCITE),
+            List.of(ResourceConditions.allModsLoaded(VerticalSlabs.MOD_ID)));
     FabricDataGenerator.Pack pack = fabricDataGenerator.createPack();
     pack.addProvider(CalciteVariantsModelProvider::new);
     pack.addProvider(CalciteVariantsRecipeProvider::new);
@@ -132,13 +137,14 @@ public class CalciteVariantsDataGenerator implements DataGeneratorEntrypoint {
               RecipeCategory.BUILDING_BLOCKS, CalciteVariants.CALCITE_STAIRS, Blocks.CALCITE);
           this.stonecutterResultFromBase(
               RecipeCategory.BUILDING_BLOCKS, CalciteVariants.CALCITE_WALL, Blocks.CALCITE);
-          CALCITE_VERTICAL_SLAB_DETAILS.generateRecipes(this, this.output);
+          CALCITE_VERTICAL_SLAB_DETAILS.generateRecipes(
+              this, this.output, CalciteVariantsRecipeProvider.this::withConditions);
         }
       };
     }
 
     @Override
-    public String getName() {
+    public @NonNull String getName() {
       return "Calcite Variants Recipe Provider";
     }
   }
@@ -214,10 +220,12 @@ public class CalciteVariantsDataGenerator implements DataGeneratorEntrypoint {
       this.add(CalciteVariants.CALCITE_SLAB, this::createSlabItemTable);
       this.dropSelf(CalciteVariants.CALCITE_STAIRS);
       this.dropSelf(CalciteVariants.CALCITE_WALL);
-      this.add(
-          CALCITE_VERTICAL_SLAB_DETAILS.slab(),
-          VerticalSlabsDataGenerator.VerticalSlabsBlockLootProvider.createVerticalSlabLootTable(
-              this, this.blocks, CALCITE_VERTICAL_SLAB_DETAILS.slab()));
+      this.withConditions(
+              CALCITE_VERTICAL_SLAB_DETAILS.resourceConditions().toArray(ResourceCondition[]::new))
+          .add(
+              CALCITE_VERTICAL_SLAB_DETAILS.slab(),
+              VerticalSlabsDataGenerator.VerticalSlabsBlockLootProvider.createVerticalSlabLootTable(
+                  this, this.blocks, CALCITE_VERTICAL_SLAB_DETAILS.slab()));
     }
   }
 }
