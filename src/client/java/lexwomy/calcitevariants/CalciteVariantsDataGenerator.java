@@ -17,6 +17,8 @@ import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
+import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
+import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.core.HolderLookup;
@@ -29,6 +31,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.block.Blocks;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 public class CalciteVariantsDataGenerator implements DataGeneratorEntrypoint {
@@ -38,24 +41,25 @@ public class CalciteVariantsDataGenerator implements DataGeneratorEntrypoint {
           .stairs(CalciteVariants.CALCITE_STAIRS)
           .wall(CalciteVariants.CALCITE_WALL)
           .getFamily();
-  private static VerticalSlabDetails CALCITE_VERTICAL_SLAB_DETAILS;
+  private static VerticalSlabDetails VERTICAL_CALCITE_SLAB_DETAILS;
 
   @Override
   public void onInitializeDataGenerator(FabricDataGenerator fabricDataGenerator) {
     if (!CalciteVariants.hasVerticalSlabDependency
-        || CalciteVariants.CALCITE_VERTICAL_SLAB == null) {
+        || CalciteVariants.VERTICAL_CALCITE_SLAB == null) {
       throw new RuntimeException(
           "Calcite Variants datagen needs to be run with vertical slabs dependency!");
     }
 
-    CALCITE_VERTICAL_SLAB_DETAILS =
+    VERTICAL_CALCITE_SLAB_DETAILS =
         new VerticalSlabDetails(
-            "Calcite Vertical Slab",
-            CalciteVariants.CALCITE_VERTICAL_SLAB,
+            "Vertical Calcite Slab",
+            CalciteVariants.VERTICAL_CALCITE_SLAB,
             Blocks.CALCITE,
             BottomTopBasedBlockModelGenerator.simpleUVLockedBlockModel(),
             List.of(Blocks.CALCITE),
-            List.of(Blocks.CALCITE));
+            List.of(Blocks.CALCITE),
+            List.of(ResourceConditions.allModsLoaded(VerticalSlabs.MOD_ID)));
     FabricDataGenerator.Pack pack = fabricDataGenerator.createPack();
     pack.addProvider(CalciteVariantsModelProvider::new);
     pack.addProvider(CalciteVariantsRecipeProvider::new);
@@ -77,7 +81,7 @@ public class CalciteVariantsDataGenerator implements DataGeneratorEntrypoint {
     @Override
     public void generateBlockStateModels(BlockModelGenerators blockModelGenerators) {
       blockModelGenerators.family(CALCITE.getBaseBlock()).generateFor(CALCITE);
-      CALCITE_VERTICAL_SLAB_DETAILS.generateBlockModels(blockModelGenerators);
+      VERTICAL_CALCITE_SLAB_DETAILS.generateBlockModels(blockModelGenerators);
     }
 
     @Override
@@ -102,7 +106,7 @@ public class CalciteVariantsDataGenerator implements DataGeneratorEntrypoint {
       for (Pair<String, String> mapping : TRANSLATION_MAP) {
         translationBuilder.add(mapping.getFirst(), mapping.getSecond());
       }
-      CALCITE_VERTICAL_SLAB_DETAILS.generateTranslation(translationBuilder);
+      VERTICAL_CALCITE_SLAB_DETAILS.generateTranslation(translationBuilder);
     }
   }
 
@@ -125,13 +129,14 @@ public class CalciteVariantsDataGenerator implements DataGeneratorEntrypoint {
               RecipeCategory.BUILDING_BLOCKS, CalciteVariants.CALCITE_STAIRS, Blocks.CALCITE);
           this.stonecutterResultFromBase(
               RecipeCategory.BUILDING_BLOCKS, CalciteVariants.CALCITE_WALL, Blocks.CALCITE);
-          CALCITE_VERTICAL_SLAB_DETAILS.generateRecipes(this, recipeOutput);
+          VERTICAL_CALCITE_SLAB_DETAILS.generateRecipes(
+              this, recipeOutput, CalciteVariantsRecipeProvider.this::withConditions);
         }
       };
     }
 
     @Override
-    public String getName() {
+    public @NonNull String getName() {
       return "Calcite Variants Recipe Provider";
     }
   }
@@ -146,10 +151,10 @@ public class CalciteVariantsDataGenerator implements DataGeneratorEntrypoint {
     @Override
     protected void addTags(HolderLookup.Provider wrapperLookup) {
       valueLookupBuilder(VerticalSlabs.VERTICAL_SLABS)
-          .add(CALCITE_VERTICAL_SLAB_DETAILS.slab())
+          .add(VERTICAL_CALCITE_SLAB_DETAILS.slab())
           .setReplace(false);
       valueLookupBuilder(VerticalSlabs.VERTICAL_MINEABLE_SLABS)
-          .add(CALCITE_VERTICAL_SLAB_DETAILS.slab())
+          .add(VERTICAL_CALCITE_SLAB_DETAILS.slab())
           .setReplace(false);
       valueLookupBuilder(BlockTags.MINEABLE_WITH_PICKAXE)
           .add(
@@ -174,10 +179,10 @@ public class CalciteVariantsDataGenerator implements DataGeneratorEntrypoint {
     @Override
     protected void addTags(HolderLookup.Provider provider) {
       valueLookupBuilder(VerticalSlabs.VERTICAL_SLABS_ITEMS)
-          .add(CALCITE_VERTICAL_SLAB_DETAILS.slab().asItem())
+          .add(VERTICAL_CALCITE_SLAB_DETAILS.slab().asItem())
           .setReplace(false);
       valueLookupBuilder(VerticalSlabs.VERTICAL_MINEABLE_SLABS_ITEMS)
-          .add(CALCITE_VERTICAL_SLAB_DETAILS.slab().asItem())
+          .add(VERTICAL_CALCITE_SLAB_DETAILS.slab().asItem())
           .setReplace(false);
       valueLookupBuilder(ItemTags.SLABS)
           .add(CalciteVariants.CALCITE_SLAB.asItem())
@@ -202,10 +207,12 @@ public class CalciteVariantsDataGenerator implements DataGeneratorEntrypoint {
       this.add(CalciteVariants.CALCITE_SLAB, this::createSlabItemTable);
       this.dropSelf(CalciteVariants.CALCITE_STAIRS);
       this.dropSelf(CalciteVariants.CALCITE_WALL);
-      this.add(
-          CALCITE_VERTICAL_SLAB_DETAILS.slab(),
-          VerticalSlabsDataGenerator.VerticalSlabsBlockLootProvider.createVerticalSlabLootTable(
-              this, CALCITE_VERTICAL_SLAB_DETAILS.slab()));
+      this.withConditions(
+              VERTICAL_CALCITE_SLAB_DETAILS.resourceConditions().toArray(ResourceCondition[]::new))
+          .add(
+              VERTICAL_CALCITE_SLAB_DETAILS.slab(),
+              VerticalSlabsDataGenerator.VerticalSlabsBlockLootProvider.createVerticalSlabLootTable(
+                  this, VERTICAL_CALCITE_SLAB_DETAILS.slab()));
     }
   }
 }

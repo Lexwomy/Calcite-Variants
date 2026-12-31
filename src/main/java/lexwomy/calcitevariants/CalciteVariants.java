@@ -36,7 +36,46 @@ public class CalciteVariants implements ModInitializer {
       register(
           "calcite_wall", WallBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.CALCITE));
   public static boolean hasVerticalSlabDependency;
-  @Nullable public static Block CALCITE_VERTICAL_SLAB = null;
+  @Nullable public static Block VERTICAL_CALCITE_SLAB = null;
+
+  @Override
+  public void onInitialize() {
+    // This code runs as soon as Minecraft is in a mod-load-ready state.
+    // However, some things (like resources) may still be uninitialized.
+    // Proceed with mild caution.
+    hasVerticalSlabDependency = FabricLoader.getInstance().isModLoaded(VerticalSlabs.MOD_ID);
+    if (hasVerticalSlabDependency) {
+      VERTICAL_CALCITE_SLAB =
+          register(
+              "vertical_calcite_slab",
+              VerticalSlabBlock::new,
+              BlockBehaviour.Properties.ofFullCopy(Blocks.CALCITE));
+    } else {
+      LOGGER.info("Vertical slab mod dependency not found, skipping calcite vertical slabs");
+    }
+
+    BuiltInRegistries.BLOCK.addAlias(
+        identifier("calcite_vertical_slab"), identifier("vertical_calcite_slab"));
+    BuiltInRegistries.ITEM.addAlias(
+        identifier("calcite_vertical_slab"), identifier("vertical_calcite_slab"));
+    CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.BUILDING_BLOCKS)
+        .register(
+            (itemGroup) -> {
+              itemGroup.accept(CALCITE_SLAB.asItem());
+              itemGroup.accept(CALCITE_STAIRS.asItem());
+              itemGroup.accept(CALCITE_WALL.asItem());
+              if (VERTICAL_CALCITE_SLAB != null) {
+                itemGroup.accept(VERTICAL_CALCITE_SLAB.asItem());
+              }
+            });
+    if (VERTICAL_CALCITE_SLAB != null) {
+      CreativeModeTabEvents.modifyOutputEvent(VerticalSlab.VERTICAL_SLAB_GROUP_KEY)
+          .register(
+              (itemGroup) -> {
+                itemGroup.accept(VERTICAL_CALCITE_SLAB);
+              });
+    }
+  }
 
   private static Block register(
       String name,
@@ -54,46 +93,15 @@ public class CalciteVariants implements ModInitializer {
     return Registry.register(BuiltInRegistries.BLOCK, blockKey, block);
   }
 
+  public static Identifier identifier(String path) {
+    return Identifier.fromNamespaceAndPath(MOD_ID, path);
+  }
+
   private static ResourceKey<Block> keyOfBlock(String name) {
     return ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, name));
   }
 
   private static ResourceKey<Item> keyOfItem(String name) {
     return ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, name));
-  }
-
-  @Override
-  public void onInitialize() {
-    // This code runs as soon as Minecraft is in a mod-load-ready state.
-    // However, some things (like resources) may still be uninitialized.
-    // Proceed with mild caution.
-    hasVerticalSlabDependency = FabricLoader.getInstance().isModLoaded(VerticalSlabs.MOD_ID);
-    if (hasVerticalSlabDependency) {
-      CALCITE_VERTICAL_SLAB =
-          register(
-              "calcite_vertical_slab",
-              VerticalSlabBlock::new,
-              BlockBehaviour.Properties.ofFullCopy(Blocks.CALCITE));
-    } else {
-      LOGGER.info("Vertical slab mod dependency not found, skipping calcite vertical slabs");
-    }
-
-    CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.BUILDING_BLOCKS)
-        .register(
-            (itemGroup) -> {
-              itemGroup.accept(CALCITE_SLAB.asItem());
-              itemGroup.accept(CALCITE_STAIRS.asItem());
-              itemGroup.accept(CALCITE_WALL.asItem());
-              if (CALCITE_VERTICAL_SLAB != null) {
-                itemGroup.accept(CALCITE_VERTICAL_SLAB.asItem());
-              }
-            });
-    if (CALCITE_VERTICAL_SLAB != null) {
-      CreativeModeTabEvents.modifyOutputEvent(VerticalSlab.VERTICAL_SLAB_GROUP_KEY)
-          .register(
-              (itemGroup) -> {
-                itemGroup.accept(CALCITE_VERTICAL_SLAB);
-              });
-    }
   }
 }
